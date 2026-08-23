@@ -26,7 +26,7 @@ import (
 )
 
 func newCallbackTestContext() *chasm.MockMutableContext {
-	return &chasm.MockMutableContext{
+	ctx := &chasm.MockMutableContext{
 		MockContext: chasm.MockContext{
 			HandleNow: func(chasm.Component) time.Time { return defaultTime },
 			HandleExecutionKey: func() chasm.ExecutionKey {
@@ -43,6 +43,11 @@ func newCallbackTestContext() *chasm.MockMutableContext {
 			}),
 		},
 	}
+	// Attaching completion callbacks runs Callback component code, which reads its own values off
+	// the chasm context. Register them the same way the framework does in production, so the
+	// callback library keeps its context key unexported.
+	ctx.RegisterLibrary(callback.NewNilLibrary())
+	return ctx
 }
 
 func TestNewStandaloneOperationAttachesCompletionCallbacks(t *testing.T) {
